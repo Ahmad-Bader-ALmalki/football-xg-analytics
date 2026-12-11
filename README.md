@@ -4,6 +4,26 @@ An interactive football analytics dashboard for exploring shot locations, compar
 
 Built with Python and Streamlit, the project extends the AI Prediction Lab bootcamp's starter notebooks and logistic regression model with a bilingual dashboard, interactive visualizations, and a shot simulator.
 
+<!-- Add the verified live demo URL here once public deployment is authorized and tested. -->
+
+## Screenshots
+
+### Dashboard overview
+
+![Dashboard overview](screenshots/overview.png)
+
+### Players & teams
+
+![Player and team analysis](screenshots/players.png)
+
+### Shot simulator
+
+![Shot simulator](screenshots/shot-simulator.png)
+
+### Arabic interface
+
+![Arabic dashboard](screenshots/arabic.png)
+
 ## Features
 
 - Tournament and team filters with summary statistics.
@@ -56,6 +76,7 @@ football-xg-analytics/
 ├── shot_selection.py      # Shot selection handling
 ├── data/
 │   └── shots.csv          # Authorized local dataset
+├── screenshots/           # Dashboard screenshots
 ├── assets/                # Attribution assets
 ├── .streamlit/            # Dashboard configuration
 ├── requirements.txt
