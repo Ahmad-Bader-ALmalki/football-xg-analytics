@@ -20,6 +20,14 @@ def pitch(data=None, point=None, lang="en", half=False, density=False):
     rect(-2,36,0,44);rect(120,36,122,44)
     fig.add_shape(type='line',x0=60,x1=60,y0=0,y1=80,line=dict(color=LINE,width=1.3))
     fig.add_shape(type='circle',x0=50,x1=70,y0=30,y1=50,line=dict(color=LINE,width=1.3))
+    # Penalty arcs: radius 10 in StatsBomb pitch units, outside each penalty area.
+    arc_angle = np.arccos(6 / 10)
+    theta = np.linspace(-arc_angle, arc_angle, 65)
+    for center, direction in [(12, 1), (108, -1)]:
+        xs = center + direction * 10 * np.cos(theta)
+        ys = 40 + 10 * np.sin(theta)
+        path = 'M ' + ' L '.join(f'{x:.6f},{y:.6f}' for x, y in zip(xs, ys))
+        fig.add_shape(type='path', path=path, line=dict(color=LINE, width=1.3))
     fig.add_trace(go.Scatter(x=[12,60,108],y=[40]*3,mode='markers',marker=dict(size=4,color=LINE),showlegend=False,hoverinfo='skip'))
     if data is not None and density:
         counts, xe, ye = np.histogram2d(data.x, data.y, bins=[24,16], range=[[0,120],[0,80]])
@@ -38,7 +46,8 @@ def pitch(data=None, point=None, lang="en", half=False, density=False):
         fig.add_trace(go.Scatter(x=[x],y=[y],mode='markers',marker=dict(size=16,color=GREEN,line=dict(color='white',width=2)),name=t('Shot')))
     style(fig,560 if point is None else 400)
     fig.update_xaxes(range=[59,124] if half else [-3,124],visible=False,fixedrange=True,constrain='domain')
-    fig.update_yaxes(range=[-3,83],visible=False,scaleanchor='x',scaleratio=1,fixedrange=True,constrain='domain')
+    # StatsBomb origin is top-left: increasing y goes down the screen.
+    fig.update_yaxes(range=[83,-3],visible=False,scaleanchor='x',scaleratio=1,fixedrange=True,constrain='domain')
     return fig
 
 def comparison(data,group):

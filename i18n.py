@@ -249,3 +249,5 @@ AR.update({'Click a shot to view its details.': 'اضغط على تسديدة ل
 
 def translate(text, lang):
     return AR.get(text, text) if lang == "ar" else text
+
+AR.update({'Match': 'المباراة', 'Distance to goal (pitch units)': 'المسافة إلى المرمى (وحدات الملعب)'})

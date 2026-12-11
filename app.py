@@ -84,6 +84,16 @@ def interactive_shot_map(data, key, half=False, density=False):
         b.metric(t('Minute'),f'{int(shot.minute)}′' if pd.notna(shot.minute) else '—')
         c.metric(t('Shot outcome'),('🟢 '+t('Goal')) if shot.is_goal==1 else ('🟠 '+t('No goal')))
         d.metric(t('Shot xG'),f'{shot.statsbomb_xg:.3f}')
+        match, distance = st.columns([2,1])
+        match_name = str(shot['match']) if pd.notna(shot['match']) else '—'
+        if lang == 'ar':
+            match_name = ' ضد '.join(t(team_name) for team_name in match_name.split(' vs '))
+        match.caption(t('Match'))
+        match.write(match_name)
+        distance.caption(t('Distance to goal (pitch units)'))
+        # Distance to the center of goal, in the original coordinate system.
+        distance_value = np.hypot(120 - shot.x, 40 - shot.y)
+        distance.write(f'{distance_value:.1f}' if np.isfinite(distance_value) else '—')
         st.caption(t('Shot type')+': '+t(shot.shot_type)+'  ·  '+t('Tournament')+': '+t(shot.tournament))
 
 with overview:
