@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.streamlit/secrets.toml
+# Do not publish the supplied CSV without confirming redistribution rights.
+data/shots.csv
