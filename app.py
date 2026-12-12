@@ -25,6 +25,14 @@ with st.sidebar:
 lang='ar' if language=='العربية' else 'en'
 t=lambda s:translate(s,lang)
 
+def canonical_choice(value, options, default):
+    if value in options:
+        return value
+    for option in options:
+        if value == translate(option, 'ar') or value == translate(option, 'en'):
+            return option
+    return default
+
 # A browser-native range input in an isolated, explicitly LTR iframe.
 # Its value and colored track use the same coordinate system in either language.
 _range_control = components.declare_component(
@@ -63,11 +71,14 @@ except FileNotFoundError:
 st.markdown(f'<div class="hero" dir="{"rtl" if lang=="ar" else "ltr"}"><h1>{t("Football xG Analytics")}</h1></div>',unsafe_allow_html=True)
 with st.sidebar:
     st.header(t('Filters'))
-    tournament=st.selectbox(t('Tournament'),['All tournaments']+sorted(df.tournament.unique()),format_func=t,key='tournament')
+    tournament_options=['All tournaments']+sorted(df.tournament.unique())
+    tournament=canonical_choice(st.selectbox(t('Tournament'),tournament_options,format_func=t,key='tournament_'+lang),tournament_options,'All tournaments')
     subset=df if tournament=='All tournaments' else df[df.tournament==tournament]
-    team=st.selectbox(t('Team'),['All teams']+sorted(subset.team.unique()),format_func=t,key='team')
+    team_options=['All teams']+sorted(subset.team.unique())
+    team=canonical_choice(st.selectbox(t('Team'),team_options,format_func=t,key='team_'+lang),team_options,'All teams')
     if team!='All teams': subset=subset[subset.team==team]
-    outcome=st.radio(t('Shot outcome (map only)'),['All shots','Goal','No goal'],format_func=t,key='outcome')
+    outcome_options=['All shots','Goal','No goal']
+    outcome=canonical_choice(st.radio(t('Shot outcome (map only)'),outcome_options,format_func=t,key='outcome_'+lang),outcome_options,'All shots')
     st.divider()
     # Official provider attribution; the logo is not the project's own brand.
     logo_src = LOGO_URL
@@ -119,8 +130,10 @@ with overview:
         for c,(label,value) in zip(st.columns(4),metrics): c.metric(t(label),value)
         st.subheader(t('Shot map'))
         a,b=st.columns(2)
-        mode=a.radio(t('Map mode'),['Points','Density'],format_func=t,horizontal=True,key='map_mode')
-        view=b.radio(t('Pitch view'),['Full pitch','Attacking half'],index=1,format_func=t,horizontal=True,key='pitch_view')
+        mode=a.radio(t('Map mode'),['Points','Density'],format_func=t,horizontal=True,key='map_mode_'+lang)
+        view=b.radio(t('Pitch view'),['Full pitch','Attacking half'],index=1,format_func=t,horizontal=True,key='pitch_view_'+lang)
+        mode=canonical_choice(mode,['Points','Density'],'Points')
+        view=canonical_choice(view,['Full pitch','Attacking half'],'Attacking half')
         interactive_shot_map(shot_subset,'main_map',half=view=='Attacking half',density=mode=='Density')
         st.caption(t('Color = shot count.' if mode=='Density' else 'Marker size = xG.'))
         st.subheader(t('Goals vs xG by tournament'))
@@ -129,10 +142,12 @@ with players:
     if subset.empty: st.info(t('No matching shots. Change the filters.'))
     else:
         a,b,c=st.columns(3)
-        kind=a.radio(t('Compare by'),['player','team'],format_func=lambda v:t(v) if lang=='ar' else v.title(),horizontal=True,key='compare')
+        kind=a.radio(t('Compare by'),['player','team'],format_func=lambda v:t(v) if lang=='ar' else v.title(),horizontal=True,key='compare_'+lang)
+        kind=canonical_choice(kind,['player','team'],'player')
         with b:
             minimum=numeric_slider(t('Minimum shots'),1,50,10,key='minimum')
-        rank=c.selectbox(t('Rank by'),['Goals','xG','Goals minus xG','Conversion %','Shots'],format_func=t,key='rank')
+        rank=c.selectbox(t('Rank by'),['Goals','xG','Goals minus xG','Conversion %','Shots'],format_func=t,key='rank_'+lang)
+        rank=canonical_choice(rank,['Goals','xG','Goals minus xG','Conversion %','Shots'],'Goals')
         d=comparison(subset,kind).query('Shots >= @minimum').sort_values(rank,ascending=False)
         if d.empty: st.info(t('No groups meet the minimum.'))
         else:
@@ -140,14 +155,17 @@ with players:
             display=d.copy();display[kind]=display[kind].map(t)
             st.dataframe(display.round(2).rename(columns=t),hide_index=True,use_container_width=True)
         if kind=='player':
-            name=st.selectbox(t('Player'),sorted(subset.player.unique()),key='player')
+            names=sorted(subset.player.dropna().unique())
+            name=st.selectbox(t('Player'),names,key='player_'+lang)
+            name=canonical_choice(name,names,names[0] if names else None)
             interactive_shot_map(subset[subset.player==name],'player_map',half=True)
 with prediction:
     st.subheader(t('Shot settings'))
     st.caption(t('Pitch coordinates: 120 × 80 (not meters).'))
     left,right=st.columns([1,1.4])
     def category(label,col,default):
-        values=sorted(df[col].dropna().unique());return st.selectbox(t(label),values,index=values.index(default),format_func=t,key=col)
+        values=sorted(df[col].dropna().unique())
+        return canonical_choice(st.selectbox(t(label),values,index=values.index(default),format_func=t,key=col+'_'+lang),values,default)
     with left:
         x=numeric_slider(t('X coordinate (towards goal)'),0.,120.,105.,.5,key='x')
         y=numeric_slider(t('Y coordinate'),0.,80.,40.,.5,key='y')
