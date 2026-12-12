@@ -5,6 +5,7 @@ from shot_selection import selected_shot
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.graph_objects as go
 from sklearn.metrics import roc_curve
 from model import train, predict, add_features, explain
@@ -23,17 +24,27 @@ with st.sidebar:
     language=st.radio('Language / اللغة',['English','العربية'],horizontal=True,key='language')
 lang='ar' if language=='العربية' else 'en'
 t=lambda s:translate(s,lang)
+
+# A browser-native range input in an isolated, explicitly LTR iframe.
+# Its value and colored track use the same coordinate system in either language.
+_range_control = components.declare_component(
+    'xg_ltr_range', path=str(Path(__file__).parent / 'slider_component')
+)
+def numeric_slider(label, minimum, maximum, initial, step=1, *, key):
+    value = _range_control(
+        label=label, min_value=minimum, max_value=maximum,
+        initial=initial, step=step, lang=lang,
+        decimals=2 if isinstance(initial, float) else 0,
+        key='ltr_range_' + key, default=initial,
+    )
+    value = min(maximum, max(minimum, float(value)))
+    return float(value) if isinstance(initial, float) else int(value)
 rtl='''[data-testid="stMarkdownContainer"], [data-testid="stMetricLabel"], [data-testid="stWidgetLabel"], [data-testid="stCaptionContainer"] {direction:rtl;text-align:right;}''' if lang=='ar' else ''
 st.markdown('''<style>
 .block-container {padding-top: 4.8rem; padding-bottom:3rem;max-width: 1550px;}
 [data-testid="stSidebar"] {min-width: 290px;}
 [data-testid="stMetric"] {background:#142130;border:1px solid #263b4d;border-radius:14px;padding:18px;}
 [data-testid="stMetricValue"] {color:#38d9a9;}
-/* Keep numeric slider tracks and handles left-to-right in both languages. */
-[data-testid="stSlider"] [data-baseweb="slider"],
-[data-testid="stSlider"] [data-baseweb="slider"] * {
-    direction: ltr !important;
-}
 .hero {border-bottom:1px solid #263b4d;padding:4px 0 16px;margin:0 0 20px;}
 .brand {color:#38d9a9;font-weight:700;letter-spacing:.13em;font-size:.8rem;}
 .hero h1 {font-size:clamp(1.6rem,3vw,2.6rem);padding:.45rem 0;color:#f1f5f9;line-height:1.2;}
@@ -119,7 +130,8 @@ with players:
     else:
         a,b,c=st.columns(3)
         kind=a.radio(t('Compare by'),['player','team'],format_func=lambda v:t(v) if lang=='ar' else v.title(),horizontal=True,key='compare')
-        minimum=b.slider(t('Minimum shots'),1,50,10,key='minimum')
+        with b:
+            minimum=numeric_slider(t('Minimum shots'),1,50,10,key='minimum')
         rank=c.selectbox(t('Rank by'),['Goals','xG','Goals minus xG','Conversion %','Shots'],format_func=t,key='rank')
         d=comparison(subset,kind).query('Shots >= @minimum').sort_values(rank,ascending=False)
         if d.empty: st.info(t('No groups meet the minimum.'))
@@ -137,11 +149,11 @@ with prediction:
     def category(label,col,default):
         values=sorted(df[col].dropna().unique());return st.selectbox(t(label),values,index=values.index(default),format_func=t,key=col)
     with left:
-        x=st.slider(t('X coordinate (towards goal)'),0.,120.,105.,.5,key='x')
-        y=st.slider(t('Y coordinate'),0.,80.,40.,.5,key='y')
+        x=numeric_slider(t('X coordinate (towards goal)'),0.,120.,105.,.5,key='x')
+        y=numeric_slider(t('Y coordinate'),0.,80.,40.,.5,key='y')
         body=category('Body part','body_part','Right Foot');shot_type=category('Shot type','shot_type','Open Play')
         technique=category('Technique','technique','Normal');pattern=category('Play pattern','play_pattern','Regular Play')
-        defenders=st.slider(t('Defenders in the way'),0,7,1,key='defenders')
+        defenders=numeric_slider(t('Defenders in the way'),0,7,1,key='defenders')
         pressure=st.checkbox(t('Under pressure'),key='pressure');first=st.checkbox(t('First time'),key='first');one=st.checkbox(t('One on one'),key='one')
     if shot_type=='Penalty' and (x!=108 or y!=40): st.warning(t('Standard penalty location: X=108, Y=40. Other locations may be unreliable.'))
     if x<df.x.min(): st.warning(t('Location outside the observed data range.'))

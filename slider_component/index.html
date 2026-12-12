@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+* {box-sizing:border-box;}
+html,body {margin:0; padding:0; background:transparent; color:#e7edf4; font-family:system-ui,-apple-system,sans-serif; font-size:14px;}
+label {display:block; margin-bottom:8px; line-height:20px;}
+.control {direction:ltr; position:relative; margin:0 7px; padding-top:23px; height:43px;}
+output {position:absolute; top:0; color:#38d9a9; font-size:13px; line-height:18px; transform:translateX(-50%); white-space:nowrap; font-variant-numeric:tabular-nums;}
+input[type=range] {direction:ltr!important; writing-mode:horizontal-tb; display:block; appearance:none; -webkit-appearance:none; width:calc(100% + 14px); margin:0 -7px; height:4px; border-radius:4px; background:linear-gradient(to right,#38d9a9 0%,#38d9a9 var(--pct,0%),#405363 var(--pct,0%),#405363 100%); cursor:pointer;}
+input[type=range]::-webkit-slider-thumb {appearance:none; -webkit-appearance:none; background:#38d9a9; width:14px; height:14px; border:0; border-radius:50%;}
+input[type=range]::-moz-range-thumb {background:#38d9a9; width:14px; height:14px; border:0; border-radius:50%;}
+input[type=range]:focus-visible {outline:2px solid #38d9a9; outline-offset:6px;}
+</style></head>
+<body><label id="label" for="range"></label><div class="control" dir="ltr"><output id="value" for="range"></output><input id="range" type="range" dir="ltr"></div>
+<script>
+const range=document.getElementById('range'), label=document.getElementById('label'), output=document.getElementById('value');
+let args={}, lastSent=null;
+function send(type, extra={}) {window.parent.postMessage({isStreamlitMessage:true,type,...extra}, '*');}
+function paint(){const n=Number(range.value), p=100*(n-Number(range.min))/(Number(range.max)-Number(range.min)); range.style.setProperty('--pct',p+'%'); output.style.left=p+'%'; output.value=n.toFixed(args.decimals||0);}
+window.addEventListener('message',event=>{if(event.source!==window.parent||event.data?.type!=='streamlit:render')return; args=event.data.args||{}; label.textContent=args.label||''; label.dir=args.lang==='ar'?'rtl':'ltr'; label.style.textAlign=args.lang==='ar'?'right':'left'; range.min=args.min_value; range.max=args.max_value; range.step=args.step; if(lastSent===null){range.value=args.initial;lastSent=Number(range.value);} range.disabled=!!event.data.disabled; paint(); send('streamlit:setFrameHeight',{height:Math.ceil(document.body.getBoundingClientRect().height)+4});});
+range.addEventListener('input',paint); range.addEventListener('change',()=>{const n=Number(range.value);if(n!==lastSent){lastSent=n;send('streamlit:setComponentValue',{value:n,dataType:'json'});}});
+send('streamlit:componentReady',{apiVersion:1});send('streamlit:setFrameHeight',{height:72});
+</script></body></html>
