@@ -29,6 +29,11 @@ st.markdown('''<style>
 [data-testid="stSidebar"] {min-width: 290px;}
 [data-testid="stMetric"] {background:#142130;border:1px solid #263b4d;border-radius:14px;padding:18px;}
 [data-testid="stMetricValue"] {color:#38d9a9;}
+/* Keep numeric slider tracks and handles left-to-right in both languages. */
+[data-testid="stSlider"] [data-baseweb="slider"],
+[data-testid="stSlider"] [data-baseweb="slider"] * {
+    direction: ltr !important;
+}
 .hero {border-bottom:1px solid #263b4d;padding:4px 0 16px;margin:0 0 20px;}
 .brand {color:#38d9a9;font-weight:700;letter-spacing:.13em;font-size:.8rem;}
 .hero h1 {font-size:clamp(1.6rem,3vw,2.6rem);padding:.45rem 0;color:#f1f5f9;line-height:1.2;}
